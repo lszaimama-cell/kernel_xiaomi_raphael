@@ -55,6 +55,7 @@ static int ksu_install_fd_with_permissions(unsigned int fd_flags, unsigned long 
 	}
 
 	fd_install(fd, filp);
+	ksu_dbg_fd_install++;
 	pr_info("ksu fd installed: %d for pid %d\n", fd, current->pid);
 	return fd;
 }
@@ -82,6 +83,8 @@ int ksu_handle_sys_reboot(int magic1, int magic2, unsigned int cmd, void __user 
 {
 	if (magic1 != KSU_INSTALL_MAGIC1)
 		return 0;
+
+	ksu_dbg_reboot_magic++;
 
 	// when ternary on fmt?
 	// cold syscall, we can splurge xD

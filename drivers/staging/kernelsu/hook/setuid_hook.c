@@ -3,6 +3,8 @@ static __always_inline void ksu_handle_setresuid_cred(struct cred *new, const st
 	if (!new || !old)
 		return;
 
+	ksu_dbg_setresuid++;
+
 	uid_t new_uid = ksu_get_uid_t(new->uid);
 	uid_t old_uid = ksu_get_uid_t(old->uid);
 

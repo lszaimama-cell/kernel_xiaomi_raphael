@@ -20,6 +20,12 @@
 
 #include "kernel_includes.h"
 
+/* ---- DSH debug counters ---- */
+#include <linux/proc_fs.h>
+#include <linux/seq_file.h>
+unsigned long ksu_dbg_setresuid, ksu_dbg_fd_install, ksu_dbg_reboot_magic, ksu_dbg_ioctl;
+/* ---- end DSH ---- */
+
 // selinux includes
 #include "avc_ss.h"
 #include "objsec.h"
@@ -354,3 +360,41 @@ module_exit(kernelsu_lkm_exit);
 MODULE_LICENSE("GPL");
 MODULE_AUTHOR("weishu");
 MODULE_DESCRIPTION("Android KernelSU");
+
+/* ---- DSH debug: /proc/ksu_status ---- */
+
+static int ksu_status_show(struct seq_file *m, void *v)
+{
+	seq_printf(m, "dsh_status=1\n");
+	seq_printf(m, "version=%d\n", KERNEL_SU_VERSION);
+	seq_printf(m, "uapi=%d\n", KERNEL_SU_UAPI_VERSION);
+	seq_printf(m, "package=%s\n", KSU_PACKAGE_NAME);
+	seq_printf(m, "manager_appid=%d\n", ksu_manager_appid);
+	seq_printf(m, "is_manager=self:%d\n", is_manager() ? 1 : 0);
+	seq_printf(m, "setresuid_hits=%lu\n", ksu_dbg_setresuid);
+	seq_printf(m, "fd_install_hits=%lu\n", ksu_dbg_fd_install);
+	seq_printf(m, "reboot_magic_hits=%lu\n", ksu_dbg_reboot_magic);
+	seq_printf(m, "ioctl_hits=%lu\n", ksu_dbg_ioctl);
+	return 0;
+}
+
+static int ksu_status_open(struct inode *inode, struct file *file)
+{
+	return single_open(file, ksu_status_show, NULL);
+}
+
+static const struct file_operations ksu_status_fops = {
+	.open = ksu_status_open,
+	.read = seq_read,
+	.llseek = seq_lseek,
+	.release = single_release,
+};
+
+static int __init ksu_status_proc_init(void)
+{
+	proc_create("ksu_status", 0444, NULL, &ksu_status_fops);
+	pr_info("ksu_status node created\n");
+	return 0;
+}
+late_initcall(ksu_status_proc_init);
+/* ---- end DSH debug ---- */
