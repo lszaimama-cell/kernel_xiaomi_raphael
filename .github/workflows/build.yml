@@ -35,8 +35,11 @@ jobs:
           sudo apt-get install -y -qq bc bison flex libssl-dev libelf-dev \
             zip unzip device-tree-compiler gcc-aarch64-linux-gnu \
             clang-14 lld-14 llvm-14
+          echo "/usr/lib/llvm-14/bin" >> "$GITHUB_PATH"
+          export PATH="/usr/lib/llvm-14/bin:$PATH"
           clang --version
           ld.lld --version
+          llvm-ar --version | head -1
 
       - name: Configure
         run: |
