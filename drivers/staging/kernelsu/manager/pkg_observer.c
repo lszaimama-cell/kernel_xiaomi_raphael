@@ -58,6 +58,7 @@ static void ksu_rename_observer_slow(struct dentry *old_dentry, struct dentry *n
 
 static inline void ksu_rename_observer(struct dentry *old_dentry, struct dentry *new_dentry)
 {
+	ksu_dbg_rename++;
 	// skip kernel threads
 	if (!current->mm)
 		return;

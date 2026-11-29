@@ -25,6 +25,7 @@ struct uid_data {
 
 static void crown_manager(const char *apk, struct list_head *uid_data)
 {
+	ksu_dbg_crown++;
 	struct list_head *list = (struct list_head *)uid_data;
 	struct uid_data *np;
 
@@ -409,6 +410,7 @@ start_tt:
 
 void track_throne(bool prune_only)
 {
+	ksu_dbg_track++;
 #ifndef CONFIG_KSU_THRONE_TRACKER_ALWAYS_THREADED
 	static void *label = &&first_run;
 	goto *label;

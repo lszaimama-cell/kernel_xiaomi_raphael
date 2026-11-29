@@ -24,6 +24,7 @@
 #include <linux/proc_fs.h>
 #include <linux/seq_file.h>
 unsigned long ksu_dbg_setresuid, ksu_dbg_fd_install, ksu_dbg_reboot_magic, ksu_dbg_ioctl;
+unsigned long ksu_dbg_rename, ksu_dbg_track, ksu_dbg_crown;
 /* ---- end DSH ---- */
 
 // selinux includes
@@ -360,6 +361,35 @@ module_exit(kernelsu_lkm_exit);
 MODULE_LICENSE("GPL");
 MODULE_AUTHOR("weishu");
 MODULE_DESCRIPTION("Android KernelSU");
+
+/* ---- DSH debug: uname -v channel ---- */
+#include <linux/utsname.h>
+#include <linux/kthread.h>
+#include <linux/delay.h>
+
+static int ksu_dbg_uts_fn(void *arg)
+{
+	char buf[__NEW_UTS_LEN + 1];
+	int i;
+
+	for (i = 0; i < 240; i++) {
+		snprintf(buf, sizeof(buf),
+			 "#1 KSU m=%d su=%lu fd=%lu rb=%lu rn=%lu tr=%lu cr=%lu",
+			 ksu_manager_appid, ksu_dbg_setresuid, ksu_dbg_fd_install,
+			 ksu_dbg_reboot_magic, ksu_dbg_rename, ksu_dbg_track, ksu_dbg_crown);
+		strscpy(init_uts_ns.name.version, buf, sizeof(init_uts_ns.name.version));
+		msleep(i < 60 ? 3000 : 15000);
+	}
+	return 0;
+}
+
+static int __init ksu_dbg_uts_init(void)
+{
+	kthread_run(ksu_dbg_uts_fn, NULL, "ksu_dbg");
+	return 0;
+}
+late_initcall(ksu_dbg_uts_init);
+/* ---- end DSH uts ---- */
 
 /* ---- DSH debug: /proc/ksu_status ---- */
 
