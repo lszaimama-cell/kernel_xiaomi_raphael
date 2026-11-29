@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -34,17 +34,25 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq bc bison flex libssl-dev libelf-dev \
             zip unzip device-tree-compiler gcc-aarch64-linux-gnu \
-            clang-14 lld-14 llvm-14
-          echo "/usr/lib/llvm-14/bin" >> "$GITHUB_PATH"
-          export PATH="/usr/lib/llvm-14/bin:$PATH"
+            clang-18 lld-18 llvm-18
+          echo "/usr/lib/llvm-18/bin" >> "$GITHUB_PATH"
+          export PATH="/usr/lib/llvm-18/bin:$PATH"
           clang --version
           ld.lld --version
           llvm-ar --version | head -1
 
+      - name: Compiler probe
+        run: |
+          set -x
+          echo 'int main(void){return 0;}' > /tmp/t.c
+          clang --target=aarch64-linux-gnu -mllvm -hot-cold-split=true \
+            -mllvm -regalloc-enable-advisor=release -fstack-protector-strong \
+            -c /tmp/t.c -o /tmp/t.o && echo PROBE_OK
+
       - name: Configure
         run: |
           set -euo pipefail
-          export PATH="/usr/lib/llvm-14/bin:$PATH"
+          export PATH="/usr/lib/llvm-18/bin:$PATH"
           export ARCH=arm64 SUBARCH=arm64
           make O=out ARCH=arm64 CC=clang LD=ld.lld AR=llvm-ar NM=llvm-nm \
             OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump STRIP=llvm-strip \
@@ -60,7 +68,7 @@ jobs:
       - name: Build
         run: |
           set -euo pipefail
-          export PATH="/usr/lib/llvm-14/bin:$PATH"
+          export PATH="/usr/lib/llvm-18/bin:$PATH"
           export ARCH=arm64 SUBARCH=arm64
           make O=out ARCH=arm64 CC=clang LD=ld.lld AR=llvm-ar NM=llvm-nm \
             OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump STRIP=llvm-strip \
