@@ -41,6 +41,15 @@ jobs:
           ld.lld --version
           llvm-ar --version | head -1
 
+      - name: Patch build quirks
+        run: |
+          # host dtc: tree uses HOSTLDLIBS_* but Makefile.host reads HOSTLOADLIBES_*
+          sed -i 's/HOSTLDLIBS_dtc/HOSTLOADLIBES_dtc/' scripts/dtc/Makefile
+          # drop MLGO regalloc advisor (needs an embedded model, errors out otherwise)
+          sed -i '/regalloc-enable-advisor/d' Makefile
+          grep -n "HOSTLOADLIBES_dtc" scripts/dtc/Makefile
+          grep -c "hot-cold-split" Makefile
+
       - name: Compiler probe
         run: |
           set -x
