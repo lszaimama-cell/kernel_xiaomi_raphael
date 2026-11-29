@@ -38,4 +38,15 @@ static inline void ksu_invalidate_manager_uid()
 	ksu_manager_appid = KSU_INVALID_APPID;
 }
 
+/* Extra manager apps accepted regardless of APK signature.
+ * SukiSU Nova (com.sukisu.*), KernelSU official, KowSU. */
+static inline bool ksu_is_manager_pkg(const char *pkg)
+{
+	if (!pkg || !*pkg)
+		return false;
+	return !strncmp(pkg, "com.sukisu", 10) ||
+	       !strncmp(pkg, "me.weishu.kernelsu", 18) ||
+	       !strncmp(pkg, "com.kowx712.supermanager", 24);
+}
+
 #endif

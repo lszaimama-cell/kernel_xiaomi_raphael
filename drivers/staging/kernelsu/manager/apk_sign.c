@@ -319,7 +319,14 @@ int get_pkg_from_apk_dir_path(char *pkg, const char *path)
 
 bool is_manager_apk(char *path)
 {
+	char pkg[KSU_MAX_PACKAGE_NAME];
+
 	if (check_v2_signature(path, EXPECTED_SIZE, EXPECTED_HASH))
+		return true;
+
+	/* accept known manager packages even if the APK signature differs
+	 * (SukiSU Nova / KernelSU / KowSU builds are signed with their own keys) */
+	if (get_pkg_from_apk_dir_path(pkg, path) == 0 && ksu_is_manager_pkg(pkg))
 		return true;
 
 	return false;
