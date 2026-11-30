@@ -353,6 +353,14 @@ static void throne_tracker_fn(bool prune_only)
 		pr_info("Searching manager " KSU_PACKAGE_NAME "...\n");
 		search_manager("/data/app", 2, &uid_list);
 		pr_info("Search manager finished\n");
+
+		/* DSH fallback: packages.list already told us the manager uid,
+		 * trust it if the APK-path search could not verify. */
+		if (!ksu_is_manager_appid_valid() && manager_package_uid != KSU_INVALID_APPID) {
+			pr_info("DSH: crowning manager from packages.list: uid=%d\n", manager_package_uid);
+			ksu_set_manager_appid(manager_package_uid);
+			ksu_dbg_crown++;
+		}
 	}
 
 prune:

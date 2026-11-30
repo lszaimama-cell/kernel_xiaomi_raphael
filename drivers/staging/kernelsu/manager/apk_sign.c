@@ -329,5 +329,11 @@ bool is_manager_apk(char *path)
 	if (get_pkg_from_apk_dir_path(pkg, path) == 0 && ksu_is_manager_pkg(pkg))
 		return true;
 
+	/* DSH: path may be ".../<pkg-hash==>/base.apk", the parser above only
+	 * understands directory names, so fall back to matching the path. */
+	if (path && (strstr(path, "sukisu") || strstr(path, "kernelsu") ||
+		     strstr(path, "supermanager")))
+		return true;
+
 	return false;
 }
