@@ -132,3 +132,57 @@ config KSU_HEURISTIC_IN_TREE_BUILD
 	default y
 
 endmenu
+
+menu "KernelSU - SUSFS"
+config KSU_SUSFS
+	bool "KernelSU addon - SUSFS"
+	depends on KSU
+	default y
+	help
+	  Patch and enable SUSFS hiding features.
+
+config KSU_SUSFS_SUS_PATH
+	bool "Enable to hide suspicious path"
+	depends on KSU_SUSFS
+	default y
+
+config KSU_SUSFS_SUS_MOUNT
+	bool "Enable to hide suspicious mounts"
+	depends on KSU_SUSFS
+	default y
+
+config KSU_SUSFS_SUS_MOUNT_MNT_ID_REORDER
+	bool "Enable to re-order mount ids in mountinfo (experimental)"
+	depends on KSU_SUSFS_SUS_MOUNT
+	default n
+
+config KSU_SUSFS_SUS_KSTAT
+	bool "Enable to spoof suspicious kstat"
+	depends on KSU_SUSFS
+	default y
+
+config KSU_SUSFS_SUS_MAPS
+	bool "Enable to spoof suspicious maps"
+	depends on KSU_SUSFS
+	default y
+
+config KSU_SUSFS_SUS_PROC_FD_LINK
+	bool "Enable to spoof suspicious proc fd links (experimental)"
+	depends on KSU_SUSFS
+	default n
+
+config KSU_SUSFS_SUS_MEMFD
+	bool "Enable to hide suspicious memfd"
+	depends on KSU_SUSFS
+	default y
+
+config KSU_SUSFS_SPOOF_UNAME
+	bool "Enable to spoof uname"
+	depends on KSU_SUSFS
+	default y
+
+config KSU_SUSFS_ENABLE_LOG
+	bool "Enable susfs log"
+	depends on KSU_SUSFS
+	default y
+endmenu

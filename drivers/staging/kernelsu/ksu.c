@@ -19,6 +19,7 @@
 #endif // MODULE
 
 #include "kernel_includes.h"
+#include <linux/susfs.h>
 
 /* ---- DSH debug counters ---- */
 #include <linux/proc_fs.h>
@@ -231,6 +232,11 @@ static inline void ksu_print_build_info(void)
 
 }
 
+bool ksu_uid_is_manager(uid_t uid)
+{
+	return is_uid_manager(uid);
+}
+
 static int __init kernelsu_init(void)
 {
 	ksu_print_build_info();
@@ -285,6 +291,11 @@ static int __init kernelsu_init(void)
 
 #ifdef CONFIG_KSU_TAMPER_SYSCALL_TABLE
 	ksu_syscall_table_hook_init();
+#endif
+
+#ifdef CONFIG_KSU_SUSFS
+	susfs_init();
+	pr_info("susfs: initialized\n");
 #endif
 
 #ifdef CONFIG_KSU_HACK_ARM64_BRANCH_LINK
