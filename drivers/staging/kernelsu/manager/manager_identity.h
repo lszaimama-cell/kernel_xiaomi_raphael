@@ -44,9 +44,16 @@ static inline bool ksu_is_manager_pkg(const char *pkg)
 {
 	if (!pkg || !*pkg)
 		return false;
-	return !strncmp(pkg, "com.sukisu", 10) ||
-	       !strncmp(pkg, "me.weishu.kernelsu", 18) ||
-	       !strncmp(pkg, "com.kowx712.supermanager", 24);
+	if (!strncmp(pkg, "com.sukisu", 10) ||
+	    !strncmp(pkg, "me.weishu.kernelsu", 18) ||
+	    !strncmp(pkg, "com.kowx712.supermanager", 24))
+		return true;
+
+	/* fallback: any package whose name mentions the usual manager names */
+	if (strstr(pkg, "sukisu") || strstr(pkg, "kernelsu"))
+		return true;
+
+	return false;
 }
 
 #endif

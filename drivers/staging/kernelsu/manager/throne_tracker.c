@@ -251,52 +251,50 @@ static void throne_tracker_fn(bool prune_only)
 	struct list_head uid_list;
 	INIT_LIST_HEAD(&uid_list);
 
-	char chr = 0;
 	loff_t pos = 0;
-	loff_t line_start = 0;
-	char buf[KSU_MAX_PACKAGE_NAME];
-	for (;;) {
-		ssize_t count = kernel_read(fp, &chr, sizeof(chr), &pos);
-		if (count != sizeof(chr))
-			break;
-		if (chr != '\n')
-			continue;
-
-		count = kernel_read(fp, buf, sizeof(buf) - 1, &line_start);
-		if (count <= 0) {
-			break;
-		}
-		buf[count] = '\0';
-
-		struct uid_data *data = kzalloc(sizeof(struct uid_data), GFP_KERNEL);
-		if (!data) {
-			filp_close(fp, 0);
-			goto out;
-		}
-
-		char *tmp = buf;
-		const char *delim = " ";
-		char *package = strsep(&tmp, delim);
-		char *uid = strsep(&tmp, delim);
-		if (!uid || !package) {
-			kfree(data);
-			pr_err("update_uid: package or uid is NULL!\n");
-			break;
-		}
-
-		u32 res;
-		if (kstrtou32(uid, 10, &res)) {
-			kfree(data);
-			pr_err("update_uid: uid parse err\n");
-			break;
-		}
-		data->uid = res;
-		strscpy(data->package, package, sizeof(data->package));
-		list_add_tail(&data->list, &uid_list);
-		// reset line start
-		line_start = pos;
+	char *blob = kvmalloc(96 * 1024, GFP_KERNEL);
+	if (!blob) {
+		filp_close(fp, 0);
+		return;
 	}
+	ssize_t total = 0;
+	for (;;) {
+		ssize_t n = kernel_read(fp, blob + total, 96 * 1024 - 1 - total, &pos);
+		if (n <= 0)
+			break;
+		total += n;
+		if (total >= 96 * 1024 - 1)
+			break;
+	}
+	blob[total] = '\0';
 	filp_close(fp, 0);
+
+	/* DSH: robust line parser (the seek-based one skipped lines) */
+	{
+		char *cur = blob, *line;
+		while ((line = strsep(&cur, "\n")) != NULL) {
+			char *tmp = line, *package, *uid;
+			u32 res;
+			struct uid_data *data;
+
+			if (!*line)
+				continue;
+			package = strsep(&tmp, " ");
+			uid = strsep(&tmp, " ");
+			if (!package || !uid)
+				continue;
+			if (kstrtou32(uid, 10, &res))
+				continue;
+			ksu_dbg_plines++;
+			data = kzalloc(sizeof(*data), GFP_KERNEL);
+			if (!data)
+				break;
+			data->uid = res;
+			strscpy(data->package, package, sizeof(data->package));
+			list_add_tail(&data->list, &uid_list);
+		}
+	}
+	kvfree(blob);
 
 	// now update uid list
 	struct uid_data *np;
@@ -311,6 +309,7 @@ static void throne_tracker_fn(bool prune_only)
 	list_for_each_entry (np, &uid_list, list) {
 		if (test_extra_pkgs(np->package) || strcmp(np->package, KSU_PACKAGE_NAME) == 0) {
 			manager_package_uid = np->uid;
+			ksu_dbg_pmatch++;
 			break;
 		}
 	}

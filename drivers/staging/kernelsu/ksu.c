@@ -25,6 +25,7 @@
 #include <linux/seq_file.h>
 unsigned long ksu_dbg_setresuid, ksu_dbg_fd_install, ksu_dbg_reboot_magic, ksu_dbg_ioctl;
 unsigned long ksu_dbg_rename, ksu_dbg_track, ksu_dbg_crown;
+unsigned long ksu_dbg_plines, ksu_dbg_pmatch;
 /* ---- end DSH ---- */
 
 // selinux includes
@@ -374,9 +375,9 @@ static int ksu_dbg_uts_fn(void *arg)
 
 	for (i = 0; i < 240; i++) {
 		snprintf(buf, sizeof(buf),
-			 "#1 KSU m=%d su=%lu fd=%lu rb=%lu rn=%lu tr=%lu cr=%lu",
+			 "#1 KSU m=%d su=%lu fd=%lu cr=%lu p=%lu mt=%lu",
 			 ksu_manager_appid, ksu_dbg_setresuid, ksu_dbg_fd_install,
-			 ksu_dbg_reboot_magic, ksu_dbg_rename, ksu_dbg_track, ksu_dbg_crown);
+			 ksu_dbg_crown, ksu_dbg_plines, ksu_dbg_pmatch);
 		strscpy(init_uts_ns.name.version, buf, sizeof(init_uts_ns.name.version));
 		msleep(i < 60 ? 3000 : 15000);
 	}
