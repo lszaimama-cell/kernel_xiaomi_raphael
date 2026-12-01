@@ -1,0 +1,39 @@
+name: KSU Compile Check
+
+on:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq bc bison flex libssl-dev libelf-dev \
+            gcc-aarch64-linux-gnu clang-18 lld-18 llvm-18 device-tree-compiler
+          echo "/usr/lib/llvm-18/bin" >> "$GITHUB_PATH"
+      - name: prepare
+        run: |
+          set -euo pipefail
+          export PATH="/usr/lib/llvm-18/bin:$PATH"
+          A=(O=out ARCH=arm64 CC=clang LD=ld.lld AR=llvm-ar NM=llvm-nm
+             OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump STRIP=llvm-strip
+             CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LD_COMPAT=ld.lld)
+          sed -i 's/HOSTLDLIBS_dtc/HOSTLOADLIBES_dtc/' scripts/dtc/Makefile
+          sed -i '/regalloc-enable-advisor/d' Makefile
+          make "${A[@]}" raphael_defconfig
+          make O=out ARCH=arm64 olddefconfig
+          grep -E "^CONFIG_(KSU|KPM|KPROBES|MODULES)=" out/.config
+          make "${A[@]}" -j"$(nproc)" prepare modules_prepare
+      - name: build ksu
+        run: |
+          set -o pipefail
+          export PATH="/usr/lib/llvm-18/bin:$PATH"
+          A=(O=out ARCH=arm64 CC=clang LD=ld.lld AR=llvm-ar NM=llvm-nm
+             OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump STRIP=llvm-strip
+             CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- LD_COMPAT=ld.lld)
+          make "${A[@]}" -j"$(nproc)" drivers/staging/kernelsu/ 2>&1 | tee ksu-build.log
