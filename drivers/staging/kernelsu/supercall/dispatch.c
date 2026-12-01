@@ -708,7 +708,85 @@ static int do_disable_escape_to_root(void __user *arg)
 }
 
 // IOCTL handlers mapping table
+
+/* ---- DSH: minimal extension subsystem (SUSFS only) ---- */
+#define KSU_EXT_DESC_NAME_SUSFS "susfs"
+
+static const struct {
+	__u32 id;
+	const char *name;
+	__u32 caps;
+} dsh_ext_table[] = {
+	{ KSU_EXTENSION_SUSFS, KSU_EXT_DESC_NAME_SUSFS,
+	  KSU_FEATURE_FLAG_SUPPORTED | KSU_EXTENSION_FLAG_STICKY },
+};
+
+static int dsh_do_extension(void __user *arg)
+{
+	struct ksu_extension_cmd cmd;
+	__u32 idx;
+
+	if (copy_from_user(&cmd, arg, sizeof(cmd)))
+		return -EFAULT;
+
+	/* ABI probe */
+	if (cmd.id == KSU_EXTENSION_ABI_PROBE_ID || cmd.op == KSU_EXTENSION_ABI) {
+		cmd.api_version = KSU_EXTENSION_API_VERSION;
+		cmd.supported = KSU_FEATURE_FLAG_SUPPORTED;
+		cmd.value = sizeof(dsh_ext_table) / sizeof(dsh_ext_table[0]);
+		if (copy_to_user(arg, &cmd, sizeof(cmd)))
+			return -EFAULT;
+		return 0;
+	}
+
+	switch (cmd.op) {
+	case KSU_EXTENSION_ENUM: {
+		struct ksu_extension_desc desc;
+
+		idx = (__u32)cmd.value;
+		if (idx >= sizeof(dsh_ext_table) / sizeof(dsh_ext_table[0]))
+			return -ENOENT;
+
+		memset(&desc, 0, sizeof(desc));
+		desc.id = dsh_ext_table[idx].id;
+		desc.caps = dsh_ext_table[idx].caps;
+		desc.min_api_version = 0;
+		strscpy(desc.name, dsh_ext_table[idx].name, sizeof(desc.name));
+
+		if (copy_to_user((void __user *)(unsigned long)cmd.user_ptr,
+				 &desc, sizeof(desc)))
+			return -EFAULT;
+		cmd.id = desc.id;
+		cmd.supported = desc.caps;
+		cmd.api_version = KSU_EXTENSION_API_VERSION;
+		if (copy_to_user(arg, &cmd, sizeof(cmd)))
+			return -EFAULT;
+		return 0;
+	}
+	case KSU_EXTENSION_GET:
+	case KSU_EXTENSION_SET:
+	case KSU_EXTENSION_WIPE:
+		if (cmd.id >= KSU_EXTENSION_MAX)
+			return -ENOENT;
+		if (cmd.id != KSU_EXTENSION_SUSFS)
+			return -ENOENT;
+		cmd.api_version = KSU_EXTENSION_API_VERSION;
+		cmd.supported = KSU_FEATURE_FLAG_SUPPORTED | KSU_EXTENSION_FLAG_STICKY;
+		if (cmd.op == KSU_EXTENSION_GET)
+			cmd.value = 0;
+		if (copy_to_user(arg, &cmd, sizeof(cmd)))
+			return -EFAULT;
+		return 0;
+	case KSU_EXTENSION_IO:
+		return -EOPNOTSUPP;
+	default:
+		return -EINVAL;
+	}
+}
+/* ---- end DSH extension ---- */
+
 static const struct ksu_ioctl_cmd_map ksu_ioctl_handlers[] = {
+	{ .cmd = KSU_IOCTL_EXTENSION, .name = "EXTENSION", .handler = dsh_do_extension, .perm_check = always_allow },
 	{ .cmd = KSU_IOCTL_GRANT_ROOT, .name = "GRANT_ROOT", .handler = do_grant_root, .perm_check = allowed_for_su },
 	{ .cmd = KSU_IOCTL_GET_INFO, .name = "GET_INFO", .handler = do_get_info, .perm_check = always_allow },
 	{ .cmd = KSU_IOCTL_GET_INFO_LEGACY, .name = "GET_INFO_LEGACY", .handler = do_get_info_legacy, .perm_check = always_allow },

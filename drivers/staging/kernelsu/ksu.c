@@ -44,6 +44,7 @@ unsigned long ksu_dbg_plines, ksu_dbg_pmatch;
 #include "include/uapi/feature.h"
 #include "include/uapi/selinux.h"
 #include "include/uapi/supercall.h"
+#include "include/uapi/extension.h"
 #include "include/uapi/sulog.h"
 
 // includes
