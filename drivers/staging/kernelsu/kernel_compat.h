@@ -22,3 +22,7 @@ static long ksu_copy_from_user_retry(void *to, const void __user *from,
 }
 
 #endif
+
+#ifndef MODULE_IMPORT_NS
+#define MODULE_IMPORT_NS(x)
+#endif
