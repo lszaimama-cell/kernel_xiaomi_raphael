@@ -4,13 +4,13 @@
 #include <linux/mm.h>
 #include <linux/mutex.h>
 #include <linux/overflow.h>
-#include <linux/pgtable.h>
+#include <asm/pgtable.h>
 #include <linux/stop_machine.h>
 #include <linux/uaccess.h>
 #include <asm/cacheflush.h>
 #include <asm/fixmap.h>
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 0)
-#include <linux/unaligned.h>
+#include <asm/unaligned.h>
 #else
 #include <asm/unaligned.h>
 #endif
