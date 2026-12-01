@@ -32,6 +32,10 @@
 #include "infra/symbol_resolver.h"
 #include "preinit/preinit.h"
 #include "extension/extension.h"
+
+#ifndef MODULE_IMPORT_NS
+#define MODULE_IMPORT_NS(x)
+#endif
 #include <linux/susfs.h>
 #include "manager/manager_identity.h"
 
