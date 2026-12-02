@@ -729,8 +729,9 @@ static int dsh_do_extension(void __user *arg)
 	if (copy_from_user(&cmd, arg, sizeof(cmd)))
 		return -EFAULT;
 
-	/* ABI probe */
-	if (cmd.id == KSU_EXTENSION_ABI_PROBE_ID || cmd.op == KSU_EXTENSION_ABI) {
+	/* ABI probe: only op == ABI. ENUM also carries the probe id, so the
+	 * id must not be used to discriminate here. */
+	if (cmd.op == KSU_EXTENSION_ABI) {
 		cmd.api_version = KSU_EXTENSION_API_VERSION;
 		cmd.supported = KSU_FEATURE_FLAG_SUPPORTED;
 		cmd.value = sizeof(dsh_ext_table) / sizeof(dsh_ext_table[0]);
