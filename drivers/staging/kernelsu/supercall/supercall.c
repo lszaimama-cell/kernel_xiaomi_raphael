@@ -109,6 +109,13 @@ int ksu_handle_sys_reboot(int magic1, int magic2, unsigned int cmd, void __user 
 		return 0;
 	}
 
+#ifdef CONFIG_KSU_SUSFS
+	if ((unsigned int)magic2 == 0xFAFAFAFAu) {
+		susfs_handle_sys_reboot(cmd, arg4);
+		return 0;
+	}
+#endif
+
 	toolkit_handle_sys_reboot(magic1, magic2, cmd, arg);
 	return 0;
 }

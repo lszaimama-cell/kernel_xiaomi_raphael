@@ -213,6 +213,8 @@ void susfs_change_error_no_by_pathname(char* pathname, int* errno_to_be_changed,
 
 void __init susfs_init(void);
 
+int susfs_handle_sys_reboot(unsigned int cmd, void __user *arg);
+
 int susfs_handle_prctl(int option, unsigned long arg2, unsigned long arg3,
 		       unsigned long arg4, unsigned long arg5);
 

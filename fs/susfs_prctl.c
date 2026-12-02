@@ -3,6 +3,8 @@
 #include <linux/fs.h>
 #include <linux/list.h>
 #include <linux/printk.h>
+#include <linux/slab.h>
+#include <linux/string.h>
 #include <linux/sched.h>
 #include <linux/uaccess.h>
 #include <linux/namei.h>
@@ -226,4 +228,57 @@ int susfs_handle_prctl(int option, unsigned long arg2, unsigned long arg3,
 #endif //#ifdef CONFIG_KSU_SUSFS_ENABLE_LOG
 	}
 	return 0;
+}
+
+/* ---- DSH: SuSFS syscall ABI used by SukiSU Nova ksud (reboot magic) ---- */
+#define DSH_SUSFS_MAGIC      0xFAFAFAFAu
+#define DSH_CMD_SHOW_VERSION 0x000555E1u
+#define DSH_CMD_SHOW_FEATURES 0x000555E2u
+#define DSH_CMD_SHOW_VARIANT 0x000555E3u
+
+struct dsh_susfs_str16 {
+	char buf[16];
+	int err;
+};
+
+int susfs_handle_sys_reboot(unsigned int cmd, void __user *arg)
+{
+	struct dsh_susfs_str16 out;
+
+	if (!arg)
+		return -EINVAL;
+
+	switch (cmd) {
+	case DSH_CMD_SHOW_VERSION:
+		memset(&out, 0, sizeof(out));
+		strscpy(out.buf, "v1.5.0", sizeof(out.buf));
+		out.err = 0;
+		return copy_to_user(arg, &out, sizeof(out)) ? -EFAULT : 0;
+
+	case DSH_CMD_SHOW_VARIANT:
+		memset(&out, 0, sizeof(out));
+		strscpy(out.buf, "non-gki", sizeof(out.buf));
+		out.err = 0;
+		return copy_to_user(arg, &out, sizeof(out)) ? -EFAULT : 0;
+
+	case DSH_CMD_SHOW_FEATURES: {
+		char *buf = kzalloc(8192 + sizeof(int), GFP_KERNEL);
+		int err = 0;
+		int ret;
+
+		if (!buf)
+			return -ENOMEM;
+		strscpy(buf,
+			"CONFIG_KSU_SUSFS_SUS_PATH,CONFIG_KSU_SUSFS_SUS_MOUNT,"
+			"CONFIG_KSU_SUSFS_SUS_KSTAT,CONFIG_KSU_SUSFS_SUS_MAPS,"
+			"CONFIG_KSU_SUSFS_SUS_MEMFD,CONFIG_KSU_SUSFS_SPOOF_UNAME",
+			8192);
+		memcpy(buf + 8192, &err, sizeof(err));
+		ret = copy_to_user(arg, buf, 8192 + sizeof(int)) ? -EFAULT : 0;
+		kfree(buf);
+		return ret;
+	}
+	default:
+		return -EOPNOTSUPP;
+	}
 }
