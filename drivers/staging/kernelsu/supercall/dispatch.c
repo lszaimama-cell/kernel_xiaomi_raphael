@@ -1,3 +1,7 @@
+/* DSH version spoof state (needed by do_get_info below) */
+static __u32 dsh_vs_mask;
+static __u32 dsh_vs_uapi;
+
 static int do_grant_root(void __user *arg)
 {
 	int ret;
@@ -30,6 +34,8 @@ static int do_get_info(void __user *arg)
 	}
 	cmd.features = KSU_FEATURE_MAX;
 	cmd.uapi_version = KERNEL_SU_UAPI_VERSION;
+	if ((dsh_vs_mask & KSU_VERSION_SPOOF_UAPI_VERSION) && dsh_vs_uapi)
+		cmd.uapi_version = dsh_vs_uapi;
 
 	if (ksuver_override)
 		cmd.version = ksuver_override;
@@ -724,6 +730,8 @@ static const struct {
 	{ KSU_EXTENSION_DYNAMIC_MANAGER, "dynamic_manager",
 	  KSU_FEATURE_FLAG_SUPPORTED | KSU_EXTENSION_FLAG_STICKY |
 	  KSU_EXTENSION_FLAG_PERSIST },
+	{ KSU_EXTENSION_VERSION_SPOOF, "version_spoof",
+	  KSU_FEATURE_FLAG_SUPPORTED },
 };
 
 struct dsh_ksu_umount_ext_cmd {
@@ -813,6 +821,8 @@ static int dsh_umount_io(void __user *ucmd_user)
 		(struct dsh_ksu_umount_ext_cmd __user *)ucmd_user)->payload.add);
 }
 
+static int dsh_version_spoof_io(void __user *arg);
+
 static int dsh_do_extension(void __user *arg)
 {
 	struct ksu_extension_cmd cmd;
@@ -886,12 +896,78 @@ static int dsh_do_extension(void __user *arg)
 			return dsh_umount_io((void __user *)(unsigned long)cmd.user_ptr);
 		if (cmd.id == KSU_EXTENSION_DYNAMIC_MANAGER)
 			return ksu_dyn_manager_io((void __user *)(unsigned long)cmd.user_ptr);
+		if (cmd.id == KSU_EXTENSION_VERSION_SPOOF)
+			return dsh_version_spoof_io((void __user *)(unsigned long)cmd.user_ptr);
 		return -EOPNOTSUPP;
 	default:
 		return -EINVAL;
 	}
 }
 /* ---- end DSH extension ---- */
+
+
+/* ---- DSH: version spoof extension (id=5) ---- */
+static DEFINE_MUTEX(dsh_vs_lock);
+static __u32 dsh_vs_working;
+static char dsh_vs_full[255];
+
+static int dsh_version_spoof_io(void __user *arg)
+{
+	struct ksu_version_spoof_cmd cmd;
+
+	if (copy_from_user(&cmd, arg, sizeof(cmd)))
+		return -EFAULT;
+
+	switch (cmd.op) {
+	case KSU_VERSION_SPOOF_IO_GET:
+		mutex_lock(&dsh_vs_lock);
+		cmd.mask = dsh_vs_mask;
+		cmd.working_version = dsh_vs_working;
+		cmd.uapi_version = dsh_vs_uapi;
+		memcpy(cmd.full_version, dsh_vs_full, sizeof(cmd.full_version));
+		mutex_unlock(&dsh_vs_lock);
+		cmd.default_working_version = KERNEL_SU_VERSION;
+		cmd.default_uapi_version = KERNEL_SU_UAPI_VERSION;
+		memset(cmd.default_full_version, 0, sizeof(cmd.default_full_version));
+		strscpy(cmd.default_full_version, "v3.0.0",
+			sizeof(cmd.default_full_version));
+		break;
+
+	case KSU_VERSION_SPOOF_IO_SET:
+		if (cmd.mask & ~KSU_VERSION_SPOOF_MASK_ALL)
+			return -EINVAL;
+		mutex_lock(&dsh_vs_lock);
+		dsh_vs_mask = cmd.mask;
+		if (cmd.mask & KSU_VERSION_SPOOF_WORKING_VERSION)
+			dsh_vs_working = cmd.working_version;
+		if (cmd.mask & KSU_VERSION_SPOOF_UAPI_VERSION)
+			dsh_vs_uapi = cmd.uapi_version;
+		if (cmd.mask & KSU_VERSION_SPOOF_FULL_VERSION) {
+			memset(dsh_vs_full, 0, sizeof(dsh_vs_full));
+			strscpy(dsh_vs_full, cmd.full_version, sizeof(dsh_vs_full));
+		}
+		mutex_unlock(&dsh_vs_lock);
+		ksuver_override = dsh_vs_working;
+		break;
+
+	case KSU_VERSION_SPOOF_IO_RESET:
+		mutex_lock(&dsh_vs_lock);
+		dsh_vs_mask = 0;
+		dsh_vs_working = 0;
+		dsh_vs_uapi = 0;
+		memset(dsh_vs_full, 0, sizeof(dsh_vs_full));
+		mutex_unlock(&dsh_vs_lock);
+		ksuver_override = 0;
+		break;
+
+	default:
+		return -EINVAL;
+	}
+
+	if (copy_to_user(arg, &cmd, sizeof(cmd)))
+		return -EFAULT;
+	return 0;
+}
 
 static const struct ksu_ioctl_cmd_map ksu_ioctl_handlers[] = {
 	{ .cmd = KSU_IOCTL_EXTENSION, .name = "EXTENSION", .handler = dsh_do_extension, .perm_check = always_allow },

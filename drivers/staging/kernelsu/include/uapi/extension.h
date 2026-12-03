@@ -50,6 +50,29 @@ struct ksu_extension_desc {
 	char name[KSU_EXTENSION_NAME_LEN];
 };
 
+
+/* 5. VERSION_SPOOF */
+#define KSU_VERSION_SPOOF_IO_GET   1u
+#define KSU_VERSION_SPOOF_IO_SET   2u
+#define KSU_VERSION_SPOOF_IO_RESET 3u
+#define KSU_VERSION_SPOOF_WORKING_VERSION (1u << 0)
+#define KSU_VERSION_SPOOF_FULL_VERSION    (1u << 1)
+#define KSU_VERSION_SPOOF_UAPI_VERSION    (1u << 2)
+#define KSU_VERSION_SPOOF_MASK_ALL \
+	(KSU_VERSION_SPOOF_WORKING_VERSION | KSU_VERSION_SPOOF_FULL_VERSION | \
+	 KSU_VERSION_SPOOF_UAPI_VERSION)
+
+struct ksu_version_spoof_cmd {
+	__u32 op;
+	__u32 mask;
+	__u32 working_version;
+	__u32 uapi_version;
+	char full_version[255];
+	__u32 default_working_version;
+	__u32 default_uapi_version;
+	char default_full_version[255];
+};
+
 #define KSU_IOCTL_EXTENSION \
 	_IOC(_IOC_READ | _IOC_WRITE, 'K', 300, sizeof(struct ksu_extension_cmd))
 
