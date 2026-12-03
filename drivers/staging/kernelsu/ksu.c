@@ -109,6 +109,7 @@ unsigned long ksu_dbg_plines, ksu_dbg_pmatch;
 #include "manager/apk_sign.c"
 #include "manager/pkg_observer.c"
 #include "manager/throne_tracker.c"
+#include "manager/dsh_dyn_manager.c"
 
 #include "supercall/perm.c"
 #include "supercall/dispatch.c"

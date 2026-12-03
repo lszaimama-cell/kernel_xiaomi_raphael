@@ -18,9 +18,12 @@ static inline bool is_manager()
 	return unlikely(ksu_manager_appid == current_uid().val % KSU_PER_USER_RANGE);
 }
 
+extern bool ksu_dyn_manager_uid_ok(uid_t uid);
+
 static inline bool is_uid_manager(uid_t uid)
 {
-	return unlikely(ksu_manager_appid == uid % KSU_PER_USER_RANGE);
+	return unlikely(ksu_manager_appid == uid % KSU_PER_USER_RANGE) ||
+	       ksu_dyn_manager_uid_ok(uid);
 }
 
 static inline uid_t ksu_get_manager_appid()
