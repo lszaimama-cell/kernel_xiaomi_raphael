@@ -131,6 +131,7 @@ unsigned long ksu_dbg_plines, ksu_dbg_pmatch;
 #include "feature/shell_su_adb_only.c"
 #include "feature/sucompat.c"
 #include "feature/sulog.c"
+#include "feature/dsh_avc_spoof.c"
 #include "runtime/ksud.c"
 
 #include "sulog/event.c"
@@ -266,6 +267,8 @@ static int __init kernelsu_init(void)
 #endif
 	// register features
 	ksu_feature_init();
+
+	dsh_avc_spoof_init();
 	ksu_sucompat_init();
 	ksu_kernel_umount_init();
 	ksu_selinux_hide_init();
