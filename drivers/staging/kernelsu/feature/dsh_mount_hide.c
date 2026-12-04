@@ -52,15 +52,6 @@ bool dsh_mount_hidden(const struct vfsmount *mnt)
 			hide = true;
 	}
 
-	if (!hide) {
-		p.dentry = real_mount((struct vfsmount *)mnt)->mnt_mountpoint;
-		if (p.dentry) {
-			char *s = d_path(&p, buf, PATH_MAX);
-			if (!IS_ERR(s) && dsh_mh_path_hidden(s))
-				hide = true;
-		}
-	}
-
 	kfree(buf);
 	return hide;
 }
