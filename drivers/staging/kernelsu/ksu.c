@@ -132,6 +132,7 @@ unsigned long ksu_dbg_plines, ksu_dbg_pmatch;
 #include "feature/sucompat.c"
 #include "feature/sulog.c"
 #include "feature/dsh_avc_spoof.c"
+#include "feature/dsh_mount_hide.c"
 #include "runtime/ksud.c"
 
 #include "sulog/event.c"
@@ -269,6 +270,8 @@ static int __init kernelsu_init(void)
 	ksu_feature_init();
 
 	dsh_avc_spoof_init();
+
+	dsh_mount_hide_init();
 	ksu_sucompat_init();
 	ksu_kernel_umount_init();
 	ksu_selinux_hide_init();
