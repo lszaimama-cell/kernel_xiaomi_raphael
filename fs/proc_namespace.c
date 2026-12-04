@@ -98,21 +98,22 @@ static void show_type(struct seq_file *m, struct super_block *sb)
 	}
 }
 
-static int show_vfsmnt(struct seq_file *m, struct vfsmount *mnt)
-{
 #ifdef CONFIG_KSU
-	{
-		extern bool dsh_mount_hidden(const struct vfsmount *mnt);
-		if (dsh_mount_hidden(mnt))
-			return SEQ_SKIP;
-	}
+extern bool dsh_mount_hidden(const struct vfsmount *mnt);
 #endif
 
+static int show_vfsmnt(struct seq_file *m, struct vfsmount *mnt)
+{
 	struct proc_mounts *p = m->private;
 	struct mount *r = real_mount(mnt);
 	struct path mnt_path = { .dentry = mnt->mnt_root, .mnt = mnt };
 	struct super_block *sb = mnt_path.dentry->d_sb;
 	int err;
+
+#ifdef CONFIG_KSU
+	if (dsh_mount_hidden(mnt))
+		return SEQ_SKIP;
+#endif
 
 #ifdef CONFIG_KSU_SUSFS_SUS_MOUNT
 	if (susfs_sus_mount(mnt, &p->root))
@@ -149,19 +150,16 @@ out:
 
 static int show_mountinfo(struct seq_file *m, struct vfsmount *mnt)
 {
-#ifdef CONFIG_KSU
-	{
-		extern bool dsh_mount_hidden(const struct vfsmount *mnt);
-		if (dsh_mount_hidden(mnt))
-			return SEQ_SKIP;
-	}
-#endif
-
 	struct proc_mounts *p = m->private;
 	struct mount *r = real_mount(mnt);
 	struct super_block *sb = mnt->mnt_sb;
 	struct path mnt_path = { .dentry = mnt->mnt_root, .mnt = mnt };
 	int err;
+
+#ifdef CONFIG_KSU
+	if (dsh_mount_hidden(mnt))
+		return 0;
+#endif
 
 #ifdef CONFIG_KSU_SUSFS_SUS_MOUNT_MNT_ID_REORDER
 	int out_mnt_id = 0, out_parent_mnt_id = 0;
