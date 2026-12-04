@@ -88,11 +88,11 @@ void on_module_mounted(void)
 	ksu_module_mounted = true;
 }
 
-extern void dsh_avc_spoof_late_init(void);
+extern void dsh_avc_resolve_sids(void);
 
 void on_boot_completed(void)
 {
-	dsh_avc_spoof_late_init();
+	dsh_avc_resolve_sids();
 
 	ksu_boot_completed = true;
 	pr_info("on_boot_completed!\n");
